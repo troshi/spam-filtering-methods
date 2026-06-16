@@ -54,7 +54,7 @@ function calcTF(lemmas: string[]): Record<string, number> {
  */
 function calcIDF(term: string, lemmasAll: string[][]): number {
   const df = lemmasAll.filter((lemmas) => lemmas.includes(term)).length;
-  return df === 0 ? 0 : Math.log(lemmasAll.length / df);
+  return df === 0 ? 0 : Math.log10(lemmasAll.length / df);
 }
 
 // ── Hook principal ─────────────────────────────────────────────────────────────
