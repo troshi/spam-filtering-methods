@@ -13,8 +13,9 @@
  *  4. IDF            → frecuencia inversa global
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pagination, Space, Tabs, Tag, Typography } from "antd";
+import { useSpamContext } from "../../../context/SpamContext";
 import { useTFIDF } from "./useTFIDF.ts";
 import ViewPipeline from "./ViewPipeline";
 import ViewTFIDF from "./ViewTFIDF";
@@ -31,7 +32,7 @@ import spamCsv from "../../../assets/spam.csv?raw";
 const { Title, Text } = Typography;
 
 /** Número de mensajes cargados del dataset */
-const TOTAL_ITEMS = 50;
+const TOTAL_ITEMS = 10;
 /** Mensajes mostrados por página */
 const PAGE_SIZE = 20;
 
@@ -63,6 +64,18 @@ export default function TFIDFVisualizer({
 
   // Calcular TF-IDF solo para la página actual
   const data = useTFIDF(documents);
+
+  // Publicar la matriz al contexto cada vez que cambia la página
+  const { setTfidfMatrix } = useSpamContext();
+  useEffect(() => {
+    if (data.tfidfMatrix.length === 0) return;
+    // Convertir de array de objetos { término: score } a array de arrays de números
+    // manteniendo el orden del vocabulario (allTerms) como columnas
+    const matrix = data.tfidfMatrix.map((row) =>
+      data.allTerms.map((t) => row[t] ?? 0)
+    );
+    setTfidfMatrix(matrix, data.allTerms);
+  }, [data.tfidfMatrix, data.allTerms, setTfidfMatrix]);
 
   // Resetear a la primera pestaña al cambiar de página para evitar estado desincronizado
   const handlePageChange = (page: number) => {

@@ -13,7 +13,7 @@
  * Se llama a `its.lemma` sobre el primer (y único) token del doc resultante.
  */
 
-import winkNLP from "wink-nlp";
+import winkNLP, { type ItsFunction } from "wink-nlp";
 import model from "wink-eng-lite-web-model";
 import { smsDictionary } from "../data/sms-dictionary";
 
@@ -38,7 +38,7 @@ export function normalizeAndLemmatize(tokens: string[]): string[] {
       const tokenItems = doc.tokens();
 
       // Tomar el lema del primer token; si no hay resultado devuelve la forma normalizada
-      const lemma = tokenItems.itemAt(0)?.out(its.lemma) as string | undefined;
+      const lemma = tokenItems.itemAt(0)?.out(its.lemma as ItsFunction<string>) as string | undefined;
       return lemma ?? normalized;
     })
     // 3. Descartar strings vacíos o undefined que puedan filtrarse

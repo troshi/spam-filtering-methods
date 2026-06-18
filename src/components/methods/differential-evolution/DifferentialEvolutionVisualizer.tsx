@@ -14,12 +14,13 @@
  */
 
 import { useMemo, useState } from "react";
-import { Col, Row, Statistic, Tabs, Typography } from "antd";
+import { Alert, Col, Row, Statistic, Tabs, Typography } from "antd";
 import { useDifferentialEvolution } from "./useDifferentialEvolution.ts";
 import ViewConvergence from "./ViewConvergence";
 import ViewPopulation from "./ViewPopulation";
 import ViewVectors from "./ViewVectors";
 import { headerBlock, rootContainer, COLOR_IMPROVED, COLOR_NOT_IMPROVED } from "./styles";
+import { useSpamContext } from "../../../context/SpamContext";
 import type { DEParams } from "./types";
 
 const { Title, Text } = Typography;
@@ -59,24 +60,43 @@ export interface DifferentialEvolutionVisualizerProps {
 
 /**
  * Punto de entrada del módulo Evolución Diferencial.
+ *
+ * Fuente de la población inicial (por orden de prioridad):
+ *  1. `params.initialPopulation` — si el padre pasa parámetros explícitos
+ *  2. `tfidfMatrix` del SpamContext — calculada por TFIDFVisualizer en la página actual
+ *  3. DEFAULT_POPULATION — fallback hardcoded cuando el contexto aún está vacío
  */
 export default function DifferentialEvolutionVisualizer({
   params: externalParams,
 }: DifferentialEvolutionVisualizerProps) {
   const [activeTab, setActiveTab] = useState<string>("convergence");
 
-  // Combinar parámetros externos con los valores por defecto
+  // Leer la matriz TF-IDF publicada por TFIDFVisualizer vía contexto
+  const { tfidfMatrix, vocabulary } = useSpamContext();
+
+  // Determinar la población inicial y sus límites
+  // La dimensión D varía según el vocabulario: usamos los límites [0, 1] ya que
+  // los valores TF-IDF están normalizados en ese rango.
+  const population = tfidfMatrix ?? DEFAULT_POPULATION;
+  const dim = population[0]?.length ?? DEFAULT_POPULATION[0].length;
+  const fromContext = tfidfMatrix !== null;
+
+  // Combinar parámetros externos con los valores derivados del contexto
   const params: DEParams = useMemo(
     () => ({
-      initialPopulation: DEFAULT_POPULATION,
+      initialPopulation: population,
       maxGenerations: 10,
       F: 0.8,
       CR: 0.5,
-      bounds: { min: [-10, -10, -10, -10], max: [10, 10, 10, 10] },
+      bounds: {
+        min: Array(dim).fill(0),
+        max: Array(dim).fill(1),
+      },
       objectiveFunction: defaultObjectiveFunction,
       ...externalParams,
     }),
-    [externalParams]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [population, dim, externalParams]
   );
 
   // Ejecutar el algoritmo (memoizado)
@@ -121,9 +141,33 @@ export default function DifferentialEvolutionVisualizer({
         <Text type="secondary" style={{ fontSize: 13 }}>
           {params.initialPopulation.length} individuos ·{" "}
           {params.maxGenerations} generaciones · F={params.F} · CR={params.CR} ·{" "}
-          {params.initialPopulation[0].length} dimensiones
+          {dim} dimensiones
         </Text>
       </div>
+
+      {/* Banner que indica la fuente de la población */}
+      {fromContext ? (
+        <Alert
+          type="success"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message="Población obtenida de TF-IDF"
+          description={
+            `${population.length} documentos × ${dim} términos únicos. ` +
+            (vocabulary.length > 0
+              ? `Primeras dimensiones: ${vocabulary.slice(0, 6).join(", ")}${vocabulary.length > 6 ? "…" : ""}`
+              : "")
+          }
+        />
+      ) : (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message="Usando población de ejemplo"
+          description="Navega primero a la vista TF-IDF para que se calcule la matriz y se use como población inicial."
+        />
+      )}
 
       {/* Estadísticas globales */}
       <Row gutter={[16, 16]} style={{ marginBottom: "1.5rem" }}>
