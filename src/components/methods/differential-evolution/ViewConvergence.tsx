@@ -102,7 +102,7 @@ export default function ViewConvergence({ generations }: ViewConvergenceProps) {
       key: "improvements",
       width: 100,
       align: "center",
-      render: (v: number, row: ConvergenceRow) => {
+      render: (v: number, _row: ConvergenceRow) => {
         const total = generations[0]?.steps.length ?? 1;
         const color =
           v === 0

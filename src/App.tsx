@@ -9,15 +9,23 @@ import {
 import { Button, Layout, Menu, theme } from 'antd';
 import { TFIDFVisualizer } from './components/methods/tf-idf';
 import { DifferentialEvolutionVisualizer } from './components/methods/differential-evolution';
+import { SpamProvider } from './context/SpamContext';
 
 const { Header, Sider, Content, Footer } = Layout;
 
-/** Mapa de key del menú al componente correspondiente */
-const VIEWS: Record<string, React.ReactNode> = {
-  '1': <TFIDFVisualizer />,
-  '2': <DifferentialEvolutionVisualizer />,
-  '3': <div style={{ padding: '2rem', color: '#9CA3AF' }}>Próximamente…</div>,
-};
+/**
+ * Renderiza la vista activa según la key del menú.
+ * Se usa una función en lugar de un objeto estático para que cada vista
+ * se monte solo cuando se selecciona (evita que DE consuma el contexto
+ * antes de que TF-IDF haya publicado la matriz).
+ */
+function ActiveView({ selectedKey }: { selectedKey: string }) {
+  switch (selectedKey) {
+    case '1': return <TFIDFVisualizer />;
+    case '2': return <DifferentialEvolutionVisualizer />;
+    default:  return <div style={{ padding: '2rem', color: '#9CA3AF' }}>Próximamente…</div>;
+  }
+}
 
 const App: React.FC = () => {
   const [collapsed, setCollapsed] = useState(false);
@@ -30,7 +38,9 @@ const App: React.FC = () => {
   const currentYear = new Date().getFullYear();
 
   return (
-    // height: 100vh hace que el layout ocupe toda la ventana
+    // SpamProvider envuelve toda la app para que TFIDFVisualizer pueda
+    // publicar la matriz y DifferentialEvolutionVisualizer consumirla
+    <SpamProvider>
     <Layout style={{ height: '100vh' }}>
       <Sider trigger={null} collapsible collapsed={collapsed}>
         <div className="demo-logo-vertical" />
@@ -81,7 +91,7 @@ const App: React.FC = () => {
             borderRadius: borderRadiusLG,
           }}
         >
-          {VIEWS[selectedKey]}
+          <ActiveView selectedKey={selectedKey} />
         </Content>
 
         <Footer style={{ textAlign: 'center', flexShrink: 0 }}>
@@ -89,6 +99,7 @@ const App: React.FC = () => {
         </Footer>
       </Layout>
     </Layout>
+    </SpamProvider>
   );
 };
 
