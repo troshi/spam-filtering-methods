@@ -19,6 +19,7 @@ import { useKMeans } from "./useKMeans.ts";
 import ViewClusters from "./ViewClusters";
 import ViewCentroids from "./ViewCentroids";
 import ViewConvergence from "./ViewConvergence";
+import ViewChart from "./ViewChart";
 import { headerBlock, rootContainer, COLOR_CONVERGED, COLOR_SPAM } from "./styles";
 import { useSpamContext } from "../../../context/SpamContext";
 import type { KMeansParams } from "./types";
@@ -47,7 +48,7 @@ export interface KMeansVisualizerProps {
  * Punto de entrada del módulo K-Means.
  */
 export default function KMeansVisualizer({ defaultK = 2 }: KMeansVisualizerProps) {
-  const [activeTab, setActiveTab]   = useState("clusters");
+  const [activeTab, setActiveTab] = useState("chart");
   const [k, setK]                   = useState(defaultK);
 
   // Consumir la matriz TF-IDF publicada por TFIDFVisualizer
@@ -66,11 +67,22 @@ export default function KMeansVisualizer({ defaultK = 2 }: KMeansVisualizerProps
 
   const result = useKMeans(params);
 
-  // Textos de documentos y etiquetas vienen del contexto cuando está disponible
-  // (el SpamContext actualmente no expone textos, se usa el índice como fallback)
+  // SpamContext no expone los textos originales todavía; usamos el índice como fallback.
+  // Las etiquetas (ham/spam) tampoco están en el contexto aún — se dejan vacías.
   const documentTexts: string[] = data.map((_, i) => `Documento ${i}`);
+  const docLabels: string[] = [];
 
   const tabItems = [
+    {
+      key: "chart",
+      label: "Gráfico",
+      children: (
+        <ViewChart
+          result={result}
+          labels={docLabels}
+        />
+      ),
+    },
     {
       key: "clusters",
       label: "Clusters",
