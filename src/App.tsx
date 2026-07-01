@@ -5,11 +5,13 @@ import {
   ReadOutlined,
   FunctionOutlined,
   ClusterOutlined,
+  RobotOutlined,
 } from '@ant-design/icons';
 import { Button, Layout, Menu, theme } from 'antd';
 import { TFIDFVisualizer } from './components/methods/tf-idf';
 import { DifferentialEvolutionVisualizer } from './components/methods/differential-evolution';
 import { KMeansVisualizer } from './components/methods/k-means';
+import { NaiveBayesVisualizer } from './components/methods/naive-bayes';
 import { SpamProvider } from './context/SpamContext';
 
 const { Header, Sider, Content, Footer } = Layout;
@@ -25,6 +27,7 @@ function ActiveView({ selectedKey }: { selectedKey: string }) {
     case '1': return <TFIDFVisualizer />;
     case '2': return <DifferentialEvolutionVisualizer />;
     case '3': return <KMeansVisualizer />;
+    case '4': return <NaiveBayesVisualizer />;
     default:  return <div style={{ padding: '2rem', color: '#9CA3AF' }}>Próximamente…</div>;
   }
 }
@@ -66,6 +69,11 @@ const App: React.FC = () => {
               key: '3',
               icon: <ClusterOutlined />,
               label: 'K-Means',
+            },
+            {
+              key: '4',
+              icon: <RobotOutlined />,
+              label: 'Naive Bayes',
             },
           ]}
         />
